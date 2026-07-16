@@ -105,15 +105,17 @@
         if (!blobResponse.ok) throw new Error("Missing certificate");
         const pdf = await decryptBlob(new Uint8Array(await blobResponse.arrayBuffer()), material.aesKey);
         const url = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "certificate.pdf";
-        link.target = "_blank";
-        link.rel = "noopener";
-        link.textContent = "Open or download your certificate";
-        status.replaceChildren(link);
+        status.textContent = "Certificate unlocked — opening…";
         status.className = "status success";
-        window.open(url, "_blank", "noopener");
+        if (!window.open(url, "_blank", "noopener")) {
+          // Pop-up blocked (common on mobile after an async gap): download instead.
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "certificate.pdf";
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+        }
       } catch (_) {
         genericFailure(status);
       } finally {
