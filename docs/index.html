@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Certificate Collection</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="card">
+    <h1>Certificate Collection</h1>
+    <p>Enter the mobile number you registered with.</p>
+    <form id="certificate-form">
+      <label for="mobile">Mobile number</label>
+      <input id="mobile" name="mobile" type="tel" inputmode="numeric" autocomplete="tel" required>
+      <button id="submit" type="submit">Get certificate</button>
+    </form>
+    <p id="status" class="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

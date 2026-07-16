@@ -1,0 +1,15 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; background: #f4f5f7; color: #20242b; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 0; font-size: 16px; line-height: 1.5; }
+.card { width: min(100% - 32px, 480px); margin: max(10vh, 48px) auto; padding: 28px; background: #fff; border: 1px solid #d9dde3; border-radius: 16px; box-shadow: 0 6px 24px #17203314; }
+h1 { margin: 0 0 8px; font-size: clamp(1.7rem, 8vw, 2.2rem); line-height: 1.15; }
+p { margin: 0 0 24px; }
+form { display: grid; gap: 10px; }
+label { font-weight: 650; }
+input, button { width: 100%; min-width: 0; min-height: 48px; border-radius: 8px; font: inherit; }
+input { padding: 10px 12px; border: 1px solid #737b87; background: #fff; color: #20242b; }
+button { border: 0; padding: 10px 16px; background: #185abc; color: #fff; font-weight: 700; cursor: pointer; }
+button:disabled { opacity: .7; cursor: wait; }
+.status { min-height: 24px; margin: 18px 0 0; overflow-wrap: anywhere; }
+.error { color: #a01b1b; }.success a { color: #0c4ba0; font-weight: 700; }
+@media (prefers-color-scheme: dark) { :root { background: #12161c; color: #edf0f4; }.card { background: #1b212a; border-color: #3c4655; box-shadow: none; } input { background: #11161d; border-color: #8792a1; color: #edf0f4; } .error { color: #ffaaa3; }.success a { color: #9fc5ff; } }
