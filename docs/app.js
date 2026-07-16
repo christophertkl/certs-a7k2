@@ -86,6 +86,37 @@
     status.className = "status error";
   }
 
+  // Surface the decrypted PDF as a user-tappable link + inline preview instead of
+  // auto-opening. Programmatic window.open() after the async KDF/decrypt gap is a
+  // non-user-gesture pop-up (blocked on mobile Safari and WhatsApp/Telegram in-app
+  // browsers), and <a download> on a blob: URL is ignored by iOS. A real tap is a
+  // valid gesture and opens/saves reliably across those browsers.
+  function deliverCertificate(pdf, status) {
+    const url = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
+    status.textContent = "Certificate ready — tap the button below to open or save it.";
+    status.className = "status success";
+    let result = document.querySelector("#result");
+    if (!result) {
+      result = document.createElement("div");
+      result.id = "result";
+      status.insertAdjacentElement("afterend", result);
+    }
+    result.innerHTML = "";
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.setAttribute("download", "AMLS_2026_Certificate.pdf");
+    link.className = "cert-link";
+    link.textContent = "Open your certificate (PDF)";
+    result.appendChild(link);
+    const preview = document.createElement("iframe");
+    preview.src = url;
+    preview.title = "Certificate preview";
+    preview.className = "cert-preview";
+    result.appendChild(preview);
+  }
+
   async function initialisePage() {
     const form = document.querySelector("#certificate-form");
     if (!form) return;
@@ -104,18 +135,7 @@
         const blobResponse = await fetch(`blobs/${material.blobId}.bin`, { cache: "no-store" });
         if (!blobResponse.ok) throw new Error("Missing certificate");
         const pdf = await decryptBlob(new Uint8Array(await blobResponse.arrayBuffer()), material.aesKey);
-        const url = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
-        status.textContent = "Certificate unlocked — opening…";
-        status.className = "status success";
-        if (!window.open(url, "_blank", "noopener")) {
-          // Pop-up blocked (common on mobile after an async gap): download instead.
-          const link = document.createElement("a");
-          link.href = url;
-          link.download = "certificate.pdf";
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-        }
+        deliverCertificate(pdf, status);
       } catch (_) {
         genericFailure(status);
       } finally {
