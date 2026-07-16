@@ -117,27 +117,56 @@
     result.appendChild(preview);
   }
 
+  // Resolve fetches against app.js's own URL, not the page URL. An in-app browser
+  // (WhatsApp/Telegram) that opens ".../certs-a7k2" without the trailing slash would
+  // otherwise send relative fetches to ".../config.json" one level too high → 404 →
+  // the misleading "No certificate found". The script src is always ".../certs-a7k2/app.js".
+  function assetUrl(name) {
+    const script = document.querySelector('script[src$="app.js"]');
+    const base = script ? script.src : document.baseURI;
+    return new URL(name, base).href;
+  }
+
   async function initialisePage() {
     const form = document.querySelector("#certificate-form");
     if (!form) return;
     const input = document.querySelector("#mobile");
     const button = document.querySelector("#submit");
     const status = document.querySelector("#status");
+    const debug = /[?&]debug\b/.test(location.search);
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       button.disabled = true;
       status.textContent = "Unlocking…";
       status.className = "status";
+      let stage = "start";
       try {
-        const configResponse = await fetch("config.json", { cache: "no-store" });
-        if (!configResponse.ok) throw new Error("Missing config");
+        if (!(root.crypto && root.crypto.subtle)) {
+          const noCrypto = new Error("WebCrypto unavailable in this browser");
+          noCrypto.code = "NO_CRYPTO";
+          throw noCrypto;
+        }
+        stage = "config";
+        const configResponse = await fetch(assetUrl("config.json"), { cache: "no-store" });
+        if (!configResponse.ok) throw new Error("config HTTP " + configResponse.status);
+        stage = "derive";
         const material = await deriveMaterial(input.value, await configResponse.json());
-        const blobResponse = await fetch(`blobs/${material.blobId}.bin`, { cache: "no-store" });
-        if (!blobResponse.ok) throw new Error("Missing certificate");
+        stage = "blob";
+        const blobResponse = await fetch(assetUrl(`blobs/${material.blobId}.bin`), { cache: "no-store" });
+        if (!blobResponse.ok) throw new Error("blob HTTP " + blobResponse.status);
+        stage = "decrypt";
         const pdf = await decryptBlob(new Uint8Array(await blobResponse.arrayBuffer()), material.aesKey);
+        stage = "deliver";
         deliverCertificate(pdf, status);
-      } catch (_) {
-        genericFailure(status);
+      } catch (err) {
+        status.className = "status error";
+        if (debug) {
+          status.textContent = "[" + stage + "] " + (err && err.name) + ": " + (err && err.message) + " @ " + location.href;
+        } else if (err && err.code === "NO_CRYPTO") {
+          status.textContent = "This in-app browser can’t open certificates. Tap the ⋯ or share menu and choose “Open in Safari” or “Open in Chrome”, then enter your number again.";
+        } else {
+          genericFailure(status);
+        }
       } finally {
         button.disabled = false;
       }
