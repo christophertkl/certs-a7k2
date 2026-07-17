@@ -140,6 +140,7 @@
       status.textContent = "Unlocking…";
       status.className = "status";
       let stage = "start";
+      let diag = "";
       try {
         if (!(root.crypto && root.crypto.subtle)) {
           const noCrypto = new Error("WebCrypto unavailable in this browser");
@@ -151,6 +152,7 @@
         if (!configResponse.ok) throw new Error("config HTTP " + configResponse.status);
         stage = "derive";
         const material = await deriveMaterial(input.value, await configResponse.json());
+        diag = " matched-digits=" + material.normalized;
         stage = "blob";
         const blobResponse = await fetch(assetUrl(`blobs/${material.blobId}.bin`), { cache: "no-store" });
         if (!blobResponse.ok) throw new Error("blob HTTP " + blobResponse.status);
@@ -161,7 +163,7 @@
       } catch (err) {
         status.className = "status error";
         if (debug) {
-          status.textContent = "[" + stage + "] " + (err && err.name) + ": " + (err && err.message) + " @ " + location.href;
+          status.textContent = "[" + stage + "]" + diag + " " + (err && err.name) + ": " + (err && err.message);
         } else if (err && err.code === "NO_CRYPTO") {
           status.textContent = "This in-app browser can’t open certificates. Tap the ⋯ or share menu and choose “Open in Safari” or “Open in Chrome”, then enter your number again.";
         } else {
